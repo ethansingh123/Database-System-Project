@@ -36,31 +36,50 @@ ORDER BY COUNT(Ro.Rental_Number) DESC;
  
 
 -- Q13) Provide a list of the driverless cars in the database and the total number of miles driven, sorted from the 
-ones that have delivered the highest number of robots to the ones delivered the lowest. 
-SELECT  
-    dc.DC_Serial_Number, 
-    dc.License_Plate, 
-    SUM(c.Facility_Distance) AS Total_Miles_Driven, 
-    COUNT(ro.Robot_Serial_Number) AS Total_Robots_Delivered 
-FROM Driverless_Car AS dc 
-JOIN Rental_Order ro ON dc.DC_Serial_Number = ro.DC_Serial_Number 
-JOIN Customer c ON ro.Customer_SSN = c.Customer_SSN 
-GROUP BY dc.DC_Serial_Number,  dc.License_Plate 
-ORDER BY Total_Robots_Delivered DESC;  
-
+-- ones that have delivered the highest number of robots to the ones delivered the lowest. 
+SELECT
+    dc.DC_Serial_Number,
+    dc.License_Plate,
+    SUM(c.Facility_Distance) AS Total_Miles_Driven,
+    COUNT(ro.Rental_Number) AS Total_Robots_Delivered
+FROM Driverless_Car AS dc
+JOIN Rental_Order AS ro
+    ON dc.DC_Serial_Number = ro.DC_Serial_Number_Dropoff
+JOIN Customer AS c
+    ON ro.Customer_SSN = c.Customer_SSN
+GROUP BY
+    dc.DC_Serial_Number,
+    dc.License_Plate
+ORDER BY
+    Total_Robots_Delivered DESC;
  
 
 -- Q14) Find the most popular manufacturer in the database (i.e. the one who has had the most rented robots) 
-SELECT M.Manufacturer_Name 
-FROM Manufacturer AS M 
-JOIN Model AS MO ON M.Manufacturer_Name = MO.Manufacturer_Name 
-JOIN Robot AS R ON MO.Model_Number = R.Robot_Model_Number 
-JOIN Rental_Order AS RO ON R.Robot_Serial_Number = RO.Robot_Serial_Number 
-GROUP BY M.Manufacturer_Name 
-ORDER BY COUNT(RO.Rental_Number) DESC 
-LIMIT 1; 
+SELECT M.Manufacturer_Name
+FROM Manufacturer AS M
+JOIN Model AS MO 
+    ON M.Manufacturer_Name = MO.Manufacturer_Name
+JOIN Robot AS R 
+    ON MO.Model_Number = R.Robot_Model_Number
+JOIN Rental_Order AS RO 
+    ON R.Robot_Serial_Number = RO.Robot_Serial_Number
+GROUP BY M.Manufacturer_Name
+HAVING COUNT(RO.Rental_Number) = (
+    SELECT MAX(Rental_Count)
+    FROM (
+        SELECT COUNT(RO2.Rental_Number) AS Rental_Count
+        FROM Manufacturer AS M2
+        JOIN Model AS MO2 
+            ON M2.Manufacturer_Name = MO2.Manufacturer_Name
+        JOIN Robot AS R2 
+            ON MO2.Model_Number = R2.Robot_Model_Number
+        JOIN Rental_Order AS RO2 
+            ON R2.Robot_Serial_Number = RO2.Robot_Serial_Number
+        GROUP BY M2.Manufacturer_Name
+    ) AS Counts
+);
 
--- Q15) Find the most used robots in the database, using the rented running time of the item to calculate, and provide the number of times the item has been rented out (ordered from highest running time to lowest)
+-- Q15) Find the most used robots in the database, using the rented running time of the item to calculate, and provide the number of times the item has been rented out -- (ordered from highest running time to lowest)
 SELECT
     Robot_Serial_Number,
     SUM(julianday(Return_Date) - julianday(Check_Out_Date)) AS Total_Rented_Days,
