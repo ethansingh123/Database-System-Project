@@ -15,15 +15,16 @@ ON O.DC_Serial_Number_Dropoff = D.DC_Serial_Number
 WHERE C.Facility_Distance <= 10 
 AND D.DC_Serial_Number = 'DC-009';
 
--- Query 6: This Query returns the Customer SSN and the total number of robots they have rented of the customer who has rented the most robots. If multiple customers are tied for the highest number of rentals, all of them are included in the result. 
-SELECT Customer_SSN, COUNT(Robot_Serial_Number) AS Robot_Serial_Number_Count  
+-- Query 6: This Query returns the Customer SSN, customer name,  and the total number of robots they have rented of the customer who has rented the most robots. If multiple customers are tied for the highest number of rentals, all of them are included in the result. 
+SELECT Person.First_Name, Person.Last_Name, Rental_Order.Customer_SSN, COUNT(Robot_Serial_Number) AS Robot_Serial_Number_Count  
+FROM Rental_Order  
+JOIN PERSON ON Rental_Order.Customer_SSN = Person.SSN 
+GROUP BY Rental_Order.Customer_SSN, Person.First_Name, Person.Last_Name  
+HAVING COUNT(Robot_Serial_Number) = (  
+SELECT MAX(Robot_Count)  
+FROM (  
+SELECT COUNT(Robot_Serial_Number) AS Robot_Count  
 FROM Rental_Order  
 GROUP BY Customer_SSN  
-HAVING COUNT(Robot_Serial_Number) = ( 
-SELECT MAX(Robot_Count) 
-FROM ( 
-SELECT COUNT(Robot_Serial_Number) AS Robot_Count 
-FROM Rental_Order 
-GROUP BY Customer_SSN 
-) 
+)  
 ); 
