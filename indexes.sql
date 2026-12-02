@@ -1,33 +1,36 @@
--- Customer Rental History
--- Speeds up searches for rental orders associated with a particular customer.
-CREATE INDEX idx_rental_customer
-ON Rental_Order(Customer_SSN);
-
 -- Customer Facility Distance
--- Speeds up searches filtering customers by their distance from a facility.
+-- Rationale: Supports queries filtering customers based on their distance from a facility.
+-- Useful for identifying customers within a specific distance of a community/facility.
 CREATE INDEX idx_customer_facility_distance
 ON Customer(Facility_Distance);
 
 -- Robot Model and Availability
--- Indexes Robot_Model_Number and Status.
--- Helps locate robots of a particular model that are currently available for rental.
+-- Rationale: Supports searches for robots belonging to a particular model and specific status.
+-- Useful for locating available robots of a particular model when processing rentals.
 CREATE INDEX idx_robot_model_status
 ON Robot(Robot_Model_Number, Status);
 
 -- Rental Status and Due Date
--- Indexes Status and Due_Date in Rental_Order.
--- Helps locate active rentals with upcoming or overdue return dates.
+-- Rationale: Supports queries filtering rental orders by their current status and due date.
+-- Useful for finding active rentals with upcoming or overdue return dates.
 CREATE INDEX idx_rental_status_due_date
 ON Rental_Order(Status, Due_Date);
 
 -- Customer Rental History by Date
--- Indexes Customer_SSN and Check_Out_Date.
--- Helps locate a customer's rentals within a particular date range
+-- Rationale: rental orders are frequently associated with individual customers. This composite index
+-- supports retrieving a customer's rental history and filtering those rentals by checkout date.
+-- Useful for customer rental history queries.
 CREATE INDEX idx_rental_customer_date
 ON Rental_Order(Customer_SSN, Check_Out_Date);
 
+-- Robot Rental History
+-- Rationale: supports queries identifying how frequently individual robots have been rented.
+-- Useful for calculating the most frequently used robots.
+CREATE INDEX idx_rental_robot
+ON Rental_Order(Robot_Serial_Number);
+
 -- Maintenance Request Tracking
--- Indexes Handler_SSN, Type, and Asset_Serial_Number
--- Helps get maintenance requests for a specific employee, type of maintenance, and type of asset
+-- Rationale: supports queries for maintenance requests assigned to a particular employee and maintenance type.
+-- Useful for tracking employee workloads and maintenance activity.
 CREATE INDEX idx_maintenance_tracking
 ON Maintenance_Request(Handler_SSN, Type, Asset_Serial_Number);
