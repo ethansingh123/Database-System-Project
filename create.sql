@@ -45,6 +45,7 @@ CREATE TABLE Driverless_Car (
     DC_Serial_Number VARCHAR(50) NOT NULL,
     License_Plate VARCHAR(20) NOT NULL,
     Status VARCHAR(50) NOT NULL,
+    Warranty_Expiration DATE,
     DC_Model_Number VARCHAR(50) NOT NULL,
     PRIMARY KEY (DC_Serial_Number),
     FOREIGN KEY (DC_Serial_Number) REFERENCES Facility_Asset(Serial_Number),
