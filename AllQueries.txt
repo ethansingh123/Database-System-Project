@@ -1,0 +1,219 @@
+--- Queries (6) ---
+
+- Query 1 -
+Find the model of all Robots by MANUFACTURER released before YEAR (you choose how to designate the manufacturer, year. Note: in your queries you need to provide a specific valid value for these attributes on each one of the queries in this section).
+
+SELECT Name
+FROM Manufacturer
+NATURAL JOIN Model
+WHERE Manufacturer_Name = 'Manufacturer_03' AND Year < 2024 AND Payload_Capacity IS NULL AND Distance_Autonomy IS NULL AND Max_Speed IS NULL;
+
+
+
+- Query 2 -
+Give all the Robots and the date(s) of their rental from a single Customer (you choose how to designate the Customer).
+
+SELECT Robot_Serial_Number, Check_Out_Date, Return_Date
+FROM Rental_Order
+WHERE Customer_SSN = '100000048';
+
+
+
+- Query 3 -
+List all Driverless car models by payload capacity and their unique identifiers with 2 or less units held by a specific facility (you choose how to designate the facility).
+
+SELECT Model_Number, Payload_Capacity
+FROM Model
+JOIN Driverless_Car ON DC_Model_Number = Model_Number
+JOIN Facility_Asset ON DC_Serial_Number = Serial_Number
+WHERE Facility_State= 'OH' AND Facility_City = 'Columbus' AND Facility_Street_Address = '1000 Robot Way'
+GROUP BY Model_Number
+HAVING COUNT(DC_Serial_Number)<=2
+ORDER BY Payload_Capacity;
+
+
+
+- Query 4 -
+Give all the Customers as well as the Robots they rented, who rent Robots delivered by a particular DRIVERLESS CAR (you choose how to designate the DRIVERLESS CAR), that live within a radius of 10 miles from the facility.
+
+SELECT P.First_Name, P.Last_Name, R.Robot_Serial_Number
+FROM Driverless_Car AS D
+JOIN Rental_Order AS O ON D.DC_Serial_Number = O.DC_Serial_Number_Pickup OR D.DC_Serial_Number = O.DC_Serial_Number_Dropoff
+JOIN Robot AS R ON O.Robot_Serial_Number = R.Robot_Serial_Number
+JOIN Person AS P ON O.Customer_SSN = P.SSN
+JOIN Customer AS C ON P.SSN = C.Customer_SSN
+WHERE C.Facility_Distance <= 10 AND D.DC_Serial_Number = 'DC-009';
+
+
+
+- Query 5 -
+Find the total number of unique DRIVERLESS CARS that have picked up Robots rented on a certain address (you choose how to designate the address).
+
+SELECT COUNT(DISTINCT O.DC_Serial_Number_Pickup) AS Unique_Pickup_Cars
+FROM Rental_Order AS O
+JOIN Person AS P ON O.Customer_SSN = P.SSN 
+WHERE P.Address = '1820 Euclid Avenue Cleveland OH 44115';
+
+
+
+- Query 6 -
+Find the Customer who has rented the most Robots and the total number of them they have rented.
+
+SELECT Customer_SSN, COUNT(Robot_Serial_Number) AS Robot_Count
+FROM Rental_Order
+GROUP BY Customer_SSN
+HAVING COUNT(Robot_Serial_Number) = (SELECT MAX(Robot_Count)
+    FROM (SELECT COUNT(Robot_Serial_Number) AS Robot_Count
+        FROM Rental_Order
+        GROUP BY Customer_SSN));
+
+
+
+--- ExtraQueries (3) ---
+
+- Query 7 -
+Find the number of robot models with camera sensors from Columbus.
+
+SELECT COUNT(DISTINCT Model_Number) As Columbus_Camera_Models
+FROM Robot_Model_Sensory_Suite
+NATURAL JOIN ROBOT
+JOIN Model ON Robot_Model_Number = Model_Number
+JOIN Facility_Asset ON Serial_Number=Robot_Serial_Number
+JOIN FACILITY ON State = Facility_State AND City=Facility_City AND Street_Address=Facility_Street_Address
+WHERE City = 'Columbus' AND Sensor = 'Depth_Camera';
+
+
+
+- Query 8 -
+Find the serial numbers of robots from the driverless car with the serial number “DC-009”.
+
+SELECT DISTINCT R.Robot_Serial_Number
+FROM Robot AS R
+JOIN Rental_Order AS O ON R.Robot_Serial_Number = O.Robot_Serial_Number
+WHERE O.DC_Serial_Number_Dropoff = 'DC-009';
+
+
+
+- Query 9 -
+Retrieve the model that the manufacturer in Cleveland makes.
+
+SELECT Name, Model_Number
+FROM Model
+NATURAL JOIN Manufacturer
+WHERE City = 'Cleveland';
+
+
+
+--- AdvancedQueries (8) ---
+
+- Query 10 -
+Provide a list of customer names, along with the total combined number of all robots they have rented out.
+
+SELECT P.First_Name, P.Last_Name, COUNT(Rental_Number) AS NumberOfRobotRentals
+FROM Person AS P
+JOIN Customer AS C ON P.SSN = C.Customer_SSN
+JOIN Rental_Order AS RO ON C.Customer_SSN = RO.Customer_SSN
+GROUP BY C.Customer_SSN, P.First_Name, P.Last_Name;
+
+
+
+- Query 11 -
+Provide a list of customer names and email addresses for customers who have rented more robots than the average customer.
+
+SELECT P.First_Name, P.Last_Name, P.Email
+FROM Person AS P
+JOIN Customer AS C ON P.SSN = C.Customer_SSN
+JOIN Rental_Order AS RO ON C.Customer_SSN = RO.Customer_SSN
+GROUP BY C.Customer_SSN, P.First_Name, P.Last_Name, P.Email
+HAVING COUNT(RO.Rental_Number) > (SELECT AVG(rc)
+	FROM (SELECT COUNT(Rental_Number) AS rc
+		FROM Rental_Order
+		GROUP BY Customer_SSN));
+
+
+
+- Query 12 -
+Provide a list of the robots in the database and associated total copies rented to customers, sorted from the robot that has been rented the most to the robot that has been rented the least.
+
+SELECT RO.Robot_Serial_Number, COUNT(RO.Rental_Number) AS Times_Rented
+FROM Rental_Order AS RO
+GROUP BY Ro.Robot_Serial_Number
+ORDER BY COUNT(Ro.Rental_Number) DESC;
+
+
+
+- Query 13 -
+Provide a list of the driverless cars in the database and the total number of miles driven, sorted from the ones that have delivered the highest number of robots to the ones delivered the lowest.
+
+SELECT dc.DC_Serial_Number, dc.License_Plate, SUM(c.Facility_Distance) AS Total_Miles_Driven, COUNT(ro.Rental_Number) AS Total_Robots_Delivered
+FROM Driverless_Car AS dc
+JOIN Rental_Order ro ON dc.DC_Serial_Number = ro.DC_Serial_Number_Dropoff
+JOIN Customer c ON ro.Customer_SSN = c.Customer_SSN
+GROUP BY dc.DC_Serial_Number, dc.License_Plate
+ORDER BY Total_Robots_Delivered DESC;
+
+
+
+- Query 14 -
+Find the most popular manufacturer in the database (i.e. the one who has had the most rented robots).
+
+SELECT M.Manufacturer_Name
+FROM Manufacturer AS M
+JOIN Model AS MO ON M.Manufacturer_Name = MO.Manufacturer_Name
+JOIN Robot AS R ON MO.Model_Number = R.Robot_Model_Number
+JOIN Rental_Order AS RO ON R.Robot_Serial_Number = RO.Robot_Serial_Number
+GROUP BY M.Manufacturer_Name
+HAVING COUNT(RO.Rental_Number) = (SELECT MAX(Rental_Count)
+	FROM (SELECT COUNT(RO2.Rental_Number) AS Rental_Count
+		FROM Manufacturer AS M2
+		JOIN Model AS MO2 ON M2.Manufacturer_Name = 			MO2.Manufacturer_Name
+		JOIN Robot AS R2 ON MO2.Model_Number = 				R2.Robot_Model_Number
+		JOIN Rental_Order AS RO2 ON R2.Robot_Serial_Number = 		RO2.Robot_Serial_Number
+		GROUP BY M2.Manufacturer_Name));
+
+
+
+- Query 15 -
+Find the most used robots in the database, use the rented running time of the item to calculate and provide also the number of times the item has been rented out. The output should be ordered from the highest running rented time to the lowest.
+
+SELECT Robot_Serial_Number, SUM(julianday(Return_Date) - julianday(Check_Out_Date)) AS Total_Rented_Days, COUNT(Rental_Number) AS Times_Rented
+FROM Rental_Order
+WHERE Robot_Serial_Number IS NOT NULL AND Check_Out_Date IS NOT NULL AND Return_Date IS NOT NULL
+GROUP BY Robot_Serial_Number
+ORDER BY Total_Rented_Days DESC;
+
+
+
+- Query 16 -
+Provide the names and phone numbers of customers who have rented out anything but the most demanded robot in the database.
+
+SELECT DISTINCT Person.First_Name, Person.Last_Name, Person.Phone_Number
+FROM Person
+JOIN Customer ON Person.SSN = Customer.Customer_SSN
+JOIN Rental_Order ON Customer.Customer_SSN = Rental_Order.Customer_SSN
+WHERE NOT EXISTS (SELECT 1
+	FROM Rental_Order AS R2
+	WHERE R2.Customer_SSN = Customer.Customer_SSN AND 	R2.Robot_Serial_Number = (SELECT Robot_Serial_Number
+		FROM Rental_Order
+		WHERE Robot_Serial_Number IS NOT NULL
+		GROUP BY Robot_Serial_Number
+		ORDER BY COUNT(*) DESC
+		LIMIT 1));
+
+
+
+- Query 17 -
+Provide a list of manufacturers who provide the robots rented out by customers who have rented more robots than the average customer.
+
+SELECT DISTINCT Manufacturer.Manufacturer_Name
+FROM Manufacturer
+JOIN Model ON Manufacturer.Manufacturer_Name = Model.Manufacturer_Name
+JOIN Robot ON Model.Model_Number = Robot.Robot_Model_Number
+JOIN Rental_Order ON Robot.Robot_Serial_Number = Rental_Order.Robot_Serial_Number
+WHERE Rental_Order.Customer_SSN IN (SELECT Customer_SSN
+	FROM Rental_Order
+	GROUP BY Customer_SSN
+	HAVING COUNT(*) > (SELECT AVG(Rental_Count)
+		FROM (SELECT COUNT(*) AS Rental_Count
+			FROM Rental_Order
+			GROUP BY Customer_SSN)));
